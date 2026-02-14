@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprint Activity Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #3b82f6 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        h1 {
+            font-size: 3em;
+            color: #0891b2;
+            margin-bottom: 20px;
+        }
+        p {
+            font-size: 1.2em;
+            color: #64748b;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+            padding: 18px 40px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(6, 182, 212, 0.4);
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(6, 182, 212, 0.6);
+        }
+        .features {
+            margin-top: 40px;
+            text-align: left;
+        }
+        .feature {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f0f9ff;
+            border-radius: 10px;
+            border-left: 4px solid #06b6d4;
+        }
+        .feature strong {
+            color: #0891b2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Sprint Activity Tracker</h1>
+        <p>Professional sprint management tool for agile teams. Track sprints, test builds, releases, and story points all in one place.</p>
+        
+        <a href="sprint-tracker.html" class="btn">Launch Application</a>
+        
+        <div class="features">
+            <div class="feature">
+                <strong>📋 Sprint Management</strong> - Create and manage sprints with working days calculation
+            </div>
+            <div class="feature">
+                <strong>🧪 Test Builds</strong> - Track test builds with status monitoring
+            </div>
+            <div class="feature">
+                <strong>🚀 Releases</strong> - Manage releases and link them to sprints
+            </div>
+            <div class="feature">
+                <strong>📊 Story Points</strong> - Calculate story points with deductions
+            </div>
+            <div class="feature">
+                <strong>📈 Visual Analytics</strong> - Interactive charts and dashboard
+            </div>
+            <div class="feature">
+                <strong>📥 Excel Export/Import</strong> - Backup and restore your data
+            </div>
+        </div>
+    </div>
+</body>
+</html>

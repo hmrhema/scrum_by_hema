@@ -1,0 +1,67 @@
+# Apache Configuration for Sprint Activity Tracker
+# Save as: .htaccess in the same directory as sprint-tracker.html
+
+# Enable Rewrite Engine
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Force HTTPS (uncomment for production)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    
+    # Default page
+    DirectoryIndex index.html sprint-tracker.html
+</IfModule>
+
+# Enable Gzip Compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json
+</IfModule>
+
+# Enable Browser Caching
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/html "access plus 1 day"
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
+
+# Security Headers
+<IfModule mod_headers.c>
+    # Prevent clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Enable XSS protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Control caching
+    <FilesMatch "\.(html)$">
+        Header set Cache-Control "max-age=86400, public"
+    </FilesMatch>
+</IfModule>
+
+# Disable Directory Browsing
+Options -Indexes
+
+# Custom Error Pages (optional)
+# ErrorDocument 404 /404.html
+# ErrorDocument 500 /500.html
+
+# File Upload Limits (if needed for Excel import)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 10M
+</IfModule>
+
+# Installation Steps:
+# 1. Copy sprint-tracker.html to /var/www/html/
+# 2. Copy this .htaccess file to /var/www/html/
+# 3. Ensure Apache has mod_rewrite enabled: sudo a2enmod rewrite
+# 4. Ensure Apache has mod_headers enabled: sudo a2enmod headers
+# 5. Ensure Apache has mod_deflate enabled: sudo a2enmod deflate
+# 6. Ensure Apache has mod_expires enabled: sudo a2enmod expires
+# 7. Restart Apache: sudo systemctl restart apache2
+# 8. Access: http://your-domain.com/sprint-tracker.html

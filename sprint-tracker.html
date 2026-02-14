@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprint Activity Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #3b82f6 100%);
+            padding: 20px;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(6, 182, 212, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.3), transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #3b82f6 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+            font-weight: 800;
+            text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        /* Redesigned Compact Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+            border-radius: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #fff 0%, #f0f9ff 100%);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(6, 182, 212, 0.2);
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.3);
+            border-color: #06b6d4;
+        }
+
+        .stat-icon {
+            font-size: 1.8em;
+            margin-bottom: 6px;
+        }
+
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 4px;
+            line-height: 1.2;
+            min-height: 1.8em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: break-word;
+        }
+
+        .stat-number.small-text {
+            font-size: 1.2em;
+        }
+
+        .stat-label {
+            font-size: 0.75em;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid;
+            border-image: linear-gradient(90deg, #06b6d4, #0891b2, #3b82f6) 1;
+            font-weight: 700;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: end;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select, textarea {
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+        }
+
+        input:read-only {
+            background: #f0f9ff;
+            font-weight: 600;
+            color: #06b6d4;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            color: white;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+            white-space: nowrap;
+        }
+
+        th {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 0.5px;
+        }
+
+        tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        tbody tr:hover {
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%);
+        }
+
+        .action-btn {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-right: 6px;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .badge-primary {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            color: white;
+            box-shadow: 0 2px 8px rgba(6, 182, 212, 0.3);
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .badge-purple {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+            font-style: italic;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #64748b;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #06b6d4;
+            border-bottom-color: #06b6d4;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .build-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .build-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #06b6d4;
+        }
+
+        .management-container {
+            display: grid;
+            gap: 20px;
+        }
+
+        .list-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .item-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #06b6d4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .item-name {
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .item-badge {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.75em;
+            margin-left: 8px;
+        }
+
+        .chart-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            border-radius: 10px;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .story-points-card {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .sp-display {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #06b6d4;
+            margin-bottom: 8px;
+        }
+
+        .sp-breakdown {
+            font-size: 0.9em;
+            color: #64748b;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .badge-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-secondary {
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(100, 116, 139, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Sprint Activity Tracker</h1>
+            <p>Manage sprints, builds, and releases efficiently</p>
+        </div>
+
+        <div class="content">
+            <!-- Redesigned Compact Dashboard -->
+            <div class="dashboard">
+                <div class="stat-card" onclick="scrollToSection('projectList')">
+                    <div class="stat-icon">📁</div>
+                    <div class="stat-number" id="totalProjects">0</div>
+                    <div class="stat-label">Projects with Builds</div>
+                </div>
+                <div class="stat-card" onclick="navigateToBuildsTab()">
+                    <div class="stat-icon">🧪</div>
+                    <div class="stat-number" id="totalTestBuilds">0</div>
+                    <div class="stat-label">Test Builds</div>
+                </div>
+                <div class="stat-card" onclick="scrollToCurrentSprint()">
+                    <div class="stat-icon">🏃</div>
+                    <div class="stat-number" id="currentSprintName">-</div>
+                    <div class="stat-label">Current Sprint</div>
+                </div>
+                <div class="stat-card" onclick="navigateToReleasesTab()">
+                    <div class="stat-icon">🚀</div>
+                    <div class="stat-number" id="releasesInSprint">0</div>
+                    <div class="stat-label">Releases Planned in Sprint</div>
+                </div>
+            </div>
+
+            <!-- Current Sprint Info Panel -->
+            <div id="sprintInfoPanel" style="display: none; margin-bottom: 30px; padding: 20px; background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%); border-radius: 15px; border-left: 5px solid #06b6d4;">
+                <h3 style="color: #06b6d4; margin-bottom: 15px; font-size: 1.2em;">📋 Current Sprint Overview</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Sprint Name</div>
+                        <div id="sprintInfoName" style="font-size: 1.1em; font-weight: 700; color: #2d3748;">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Duration</div>
+                        <div id="sprintInfoDuration" style="font-size: 1.1em; font-weight: 700; color: #2d3748;">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Working Days</div>
+                        <div id="sprintInfoDays" style="font-size: 1.1em; font-weight: 700; color: #2d3748;">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Team Members</div>
+                        <div id="sprintInfoMembers" style="font-size: 1.1em; font-weight: 700; color: #2d3748;">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Total Story Points</div>
+                        <div id="sprintInfoSP" style="font-size: 1.1em; font-weight: 700; color: #f59e0b;">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85em; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Planned Releases</div>
+                        <div id="sprintInfoReleases" style="font-size: 1.1em; font-weight: 700; color: #10b981;">-</div>
+                    </div>
+                </div>
+                <div id="sprintReleasesList" style="margin-top: 15px;"></div>
+            </div>
+
+            <!-- Test Build & Release Management -->
+            <div class="section" id="buildsSection">
+                <h2 class="section-title">🧪 Test Build & Release Management</h2>
+                
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('builds')">Test Builds</button>
+                    <button class="tab" onclick="switchTab('releases')">Releases</button>
+                </div>
+
+                <!-- Test Builds Tab -->
+                <div id="buildsTab" class="tab-content active">
+                    <form id="buildForm">
+                        <input type="hidden" id="editBuildId" value="">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="buildProject">Project *</label>
+                                <select id="buildProject" required>
+                                    <option value="">Select Project</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="buildDate">Build Date *</label>
+                                <input type="date" id="buildDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="buildVersion">Build Version *</label>
+                                <input type="text" id="buildVersion" required placeholder="e.g., v1.2.3">
+                            </div>
+                            <div class="form-group">
+                                <label for="testingStatus">Testing Status *</label>
+                                <select id="testingStatus" required>
+                                    <option value="To be tested">To be tested</option>
+                                    <option value="In-progress">In-progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Defects reported">Defects reported</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-success">Save Build</button>
+                            <button type="button" class="btn btn-secondary" id="cancelBuildBtn" onclick="cancelBuildEdit()" style="display: none;">Cancel</button>
+                        </div>
+                    </form>
+
+                    <div style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 15px; color: #06b6d4;">Test Builds List</h3>
+                        <div id="buildsList" class="build-list"></div>
+                    </div>
+                </div>
+
+                <!-- Releases Tab -->
+                <div id="releasesTab" class="tab-content">
+                    <form id="releaseForm">
+                        <input type="hidden" id="editReleaseId" value="">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="releaseProject">Project *</label>
+                                <select id="releaseProject" required>
+                                    <option value="">Select Project</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="releaseDate">Release Date *</label>
+                                <input type="date" id="releaseDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="releaseVersion">Release Version *</label>
+                                <input type="text" id="releaseVersion" required placeholder="e.g., v1.0.0">
+                            </div>
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-success">Save Release</button>
+                            <button type="button" class="btn btn-secondary" id="cancelReleaseBtn" onclick="cancelReleaseEdit()" style="display: none;">Cancel</button>
+                        </div>
+                    </form>
+
+                    <div style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 15px; color: #06b6d4;">Releases List</h3>
+                        <div id="releasesList" class="build-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sprint List Management -->
+            <div class="section" id="sprintListSection">
+                <h2 class="section-title">📋 Sprint List</h2>
+                
+                <form id="sprintListForm">
+                    <input type="hidden" id="editSprintListId" value="">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="sprintName">Sprint Name *</label>
+                            <input type="text" id="sprintName" required placeholder="e.g., Sprint 2024-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="slStartDate">Sprint Start Date *</label>
+                            <input type="date" id="slStartDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="slEndDate">Sprint End Date *</label>
+                            <input type="date" id="slEndDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="slLengthDisplay">Sprint Length (Working Days)</label>
+                            <input type="text" id="slLengthDisplay" readonly placeholder="Auto-calculated">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label style="display: flex; align-items: center; cursor: pointer; user-select: none;">
+                            <input type="checkbox" id="sprintIsActive" style="width: auto; margin-right: 10px; transform: scale(1.3);">
+                            <span style="font-weight: 600; color: #10b981;">Set as Active Sprint</span>
+                            <span style="margin-left: 10px; font-size: 0.85em; color: #64748b;">(Only one sprint can be active at a time)</span>
+                        </label>
+                    </div>
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-success">Save Sprint</button>
+                        <button type="button" class="btn btn-secondary" id="cancelSprintListBtn" onclick="cancelSprintListEdit()" style="display: none;">Cancel</button>
+                    </div>
+                </form>
+
+                <div style="margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="color: #06b6d4; margin: 0;">Created Sprints</h3>
+                        <span style="background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.9em; font-weight: 700;">
+                            Total: <span id="sprintListCount">0</span>
+                        </span>
+                    </div>
+                    <div id="sprintListDisplay" class="item-list"></div>
+                </div>
+            </div>
+
+            <!-- Add Sprint Activity -->
+            <div class="section">
+                <h2 class="section-title" id="formTitle">Add Sprint Activity</h2>
+                <form id="sprintForm">
+                    <input type="hidden" id="editSprintId" value="">
+                    
+                    <!-- Sprint Details Row -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="currentSprint">Current Sprint *</label>
+                            <select id="currentSprint" required onchange="populateSprintDates()">
+                                <option value="">Select Sprint</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="sprintStartDate">Sprint Start *</label>
+                            <input type="date" id="sprintStartDate" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="sprintEndDate">Sprint End *</label>
+                            <input type="date" id="sprintEndDate" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="sprintLengthDisplay">Sprint Length</label>
+                            <input type="text" id="sprintLengthDisplay" readonly placeholder="Auto">
+                        </div>
+                    </div>
+
+                    <!-- Team Member & Project Selection -->
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="teamMember">Team Member *</label>
+                            <select id="teamMember" required>
+                                <option value="">Select Member</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="project">Project *</label>
+                            <select id="project" required>
+                                <option value="">Select Project</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="testBuildSelect">Test Build (Optional)</label>
+                            <select id="testBuildSelect">
+                                <option value="">No Test Build</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="releaseSelect">Release (Optional)</label>
+                            <select id="releaseSelect">
+                                <option value="">No Release</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Story Points Calculation -->
+                    <div class="story-points-card">
+                        <h3 style="color: #06b6d4; margin-bottom: 15px; font-size: 1.1em;">📊 Story Points Calculation</h3>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="leaveDays">Leave Days</label>
+                                <input type="number" id="leaveDays" min="0" step="0.5" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="trainingHours">Training Hours</label>
+                                <input type="number" id="trainingHours" min="0" step="0.5" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="meetingHours">Meeting Hours</label>
+                                <input type="number" id="meetingHours" min="0" step="0.5" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="supportHours">Support Hours</label>
+                                <input type="number" id="supportHours" min="0" step="0.5" value="0">
+                            </div>
+                        </div>
+                        <div id="storyPointsDisplay" style="display: none; margin-top: 10px;">
+                            <div class="sp-display">
+                                Available Story Points: <span id="calculatedStoryPoints">0</span>
+                            </div>
+                            <div class="sp-breakdown">
+                                Working Days: <span id="displaySprintLength">0</span> | 
+                                Deductions: <span id="displayDeductions">0</span> days
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Save</button>
+                        <button type="button" class="btn btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display: none;">Cancel</button>
+                        <button type="button" class="btn btn-export" onclick="exportToExcel()">📊 Export Excel</button>
+                        <button type="button" class="btn btn-success" onclick="document.getElementById('importFile').click()">📂 Import Excel</button>
+                        <input type="file" id="importFile" accept=".xlsx,.xls" style="display: none;" onchange="importFromExcel(event)">
+                    </div>
+                </form>
+            </div>
+
+            <!-- Sprint Activities Table -->
+            <div class="section">
+                <h2 class="section-title">Sprint Activities</h2>
+                
+                <div class="filter-section">
+                    <div class="form-group" style="min-width: 200px;">
+                        <label for="filterMember">Filter by Member</label>
+                        <select id="filterMember" onchange="filterSprints()">
+                            <option value="">All Members</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="min-width: 200px;">
+                        <label for="filterProject">Filter by Project</label>
+                        <select id="filterProject" onchange="filterSprints()">
+                            <option value="">All Projects</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="clearFilters()">Clear</button>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">S.No</th>
+                                <th style="min-width: 120px;">Sprint</th>
+                                <th style="min-width: 120px;">Member</th>
+                                <th style="min-width: 120px;">Project</th>
+                                <th style="min-width: 90px;">Start</th>
+                                <th style="min-width: 90px;">End</th>
+                                <th style="min-width: 110px;">Length</th>
+                                <th style="min-width: 90px;">Story Pts</th>
+                                <th style="min-width: 100px;">Test Build</th>
+                                <th style="min-width: 100px;">Release</th>
+                                <th style="min-width: 140px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sprintTableBody">
+                            <tr>
+                                <td colspan="11" class="empty-state">No sprint activities added yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visual Analytics -->
+            <div class="section">
+                <h2 class="section-title">📈 Visual Analytics</h2>
+                <div class="chart-container">
+                    <canvas id="sprintChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Team Members Management -->
+            <div class="section" id="memberList">
+                <h2 class="section-title">Team Members Management</h2>
+                <div class="management-container">
+                    <div class="form-group">
+                        <label for="newMember">Add New Team Member</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="newMember" placeholder="Enter member name" style="flex: 1;">
+                            <button type="button" class="btn btn-success" onclick="addTeamMember()">Add</button>
+                        </div>
+                    </div>
+                    <div class="list-container">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3 style="color: #06b6d4; margin: 0;">Team Members List</h3>
+                            <span style="background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.9em; font-weight: 700;">
+                                Total: <span id="memberCount">0</span>
+                            </span>
+                        </div>
+                        <div id="memberListDisplay" class="item-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Projects Management -->
+            <div class="section" id="projectList">
+                <h2 class="section-title">Projects Management</h2>
+                <div class="management-container">
+                    <div class="form-group">
+                        <label for="newProject">Add New Project</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="newProject" placeholder="Enter project name" style="flex: 1;">
+                            <button type="button" class="btn btn-success" onclick="addProject()">Add</button>
+                        </div>
+                    </div>
+                    <div class="list-container">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3 style="color: #06b6d4; margin: 0;">Projects List</h3>
+                            <span style="background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.9em; font-weight: 700;">
+                                Total: <span id="projectCount">0</span>
+                            </span>
+                        </div>
+                        <div id="projectListDisplay" class="item-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let sprints = [];
+        let testBuilds = [];
+        let releases = [];
+        let sprintList = []; // List of created sprints
+        let teamMembers = ['John Doe', 'Jane Smith', 'Mike Johnson', 'Sarah Williams'];
+        let projects = ['Project Alpha', 'Project Beta', 'Project Gamma'];
+        let chart = null;
+
+        // Calculate working days (excluding weekends)
+        function calculateWorkingDays(startDate, endDate) {
+            if (!startDate || !endDate) return 0;
+            
+            let count = 0;
+            let current = new Date(startDate);
+            const end = new Date(endDate);
+            
+            while (current <= end) {
+                const dayOfWeek = current.getDay();
+                if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+                    count++;
+                }
+                current.setDate(current.getDate() + 1);
+            }
+            
+            return count;
+        }
+
+        // Calculate story points
+        function calculateStoryPoints() {
+            const startDate = document.getElementById('sprintStartDate').value;
+            const endDate = document.getElementById('sprintEndDate').value;
+
+            if (!startDate || !endDate) {
+                document.getElementById('storyPointsDisplay').style.display = 'none';
+                document.getElementById('sprintLengthDisplay').value = '';
+                return 0;
+            }
+
+            const workingDays = calculateWorkingDays(startDate, endDate);
+            document.getElementById('sprintLengthDisplay').value = workingDays + ' days';
+
+            const leaveDays = parseFloat(document.getElementById('leaveDays').value) || 0;
+            const trainingHours = parseFloat(document.getElementById('trainingHours').value) || 0;
+            const meetingHours = parseFloat(document.getElementById('meetingHours').value) || 0;
+            const supportHours = parseFloat(document.getElementById('supportHours').value) || 0;
+
+            const totalDeductions = leaveDays + (trainingHours / 8) + (meetingHours / 8) + (supportHours / 8);
+            const storyPoints = Math.max(0, workingDays - totalDeductions);
+
+            document.getElementById('storyPointsDisplay').style.display = 'block';
+            document.getElementById('calculatedStoryPoints').textContent = storyPoints.toFixed(2);
+            document.getElementById('displaySprintLength').textContent = workingDays;
+            document.getElementById('displayDeductions').textContent = totalDeductions.toFixed(2);
+
+            return storyPoints;
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        // Navigate to Test Builds tab
+        function navigateToBuildsTab() {
+            // Scroll to builds section
+            const buildsSection = document.getElementById('buildsSection');
+            if (buildsSection) {
+                buildsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            
+            // Switch to builds tab
+            setTimeout(() => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Activate builds tab
+                const tabs = document.querySelectorAll('.tab');
+                tabs[0].classList.add('active'); // First tab is builds
+                document.getElementById('buildsTab').classList.add('active');
+            }, 100);
+        }
+
+        // Navigate to Releases tab
+        function navigateToReleasesTab() {
+            // Scroll to builds section
+            const buildsSection = document.getElementById('buildsSection');
+            if (buildsSection) {
+                buildsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            
+            // Switch to releases tab
+            setTimeout(() => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Activate releases tab
+                const tabs = document.querySelectorAll('.tab');
+                tabs[1].classList.add('active'); // Second tab is releases
+                document.getElementById('releasesTab').classList.add('active');
+            }, 100);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            populateDropdowns();
+            populateSprintDropdown();
+            updateStats();
+            updateChart();
+            renderLists();
+
+            const storyPointFields = ['leaveDays', 'trainingHours', 'meetingHours', 'supportHours'];
+            storyPointFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                    field.addEventListener('change', calculateStoryPoints);
+                    field.addEventListener('input', calculateStoryPoints);
+                }
+            });
+
+            // Update build/release dropdowns when project changes
+            document.getElementById('project').addEventListener('change', function() {
+                updateBuildReleaseDropdowns();
+            });
+
+            // Add event listeners for sprint list form
+            document.getElementById('slStartDate').addEventListener('change', updateSprintListLength);
+            document.getElementById('slEndDate').addEventListener('change', updateSprintListLength);
+        });
+
+        function loadData() {
+            sprints = JSON.parse(localStorage.getItem('sprints_v3') || '[]');
+            testBuilds = JSON.parse(localStorage.getItem('testBuilds') || '[]');
+            releases = JSON.parse(localStorage.getItem('releases') || '[]');
+            sprintList = JSON.parse(localStorage.getItem('sprintList') || '[]');
+            teamMembers = JSON.parse(localStorage.getItem('teamMembers') || JSON.stringify(['John Doe', 'Jane Smith', 'Mike Johnson', 'Sarah Williams']));
+            projects = JSON.parse(localStorage.getItem('projects') || JSON.stringify(['Project Alpha', 'Project Beta', 'Project Gamma']));
+            
+            renderTable();
+            renderBuilds();
+            renderReleases();
+            renderSprintList();
+        }
+
+        function saveData() {
+            localStorage.setItem('sprints_v3', JSON.stringify(sprints));
+            localStorage.setItem('testBuilds', JSON.stringify(testBuilds));
+            localStorage.setItem('releases', JSON.stringify(releases));
+            localStorage.setItem('sprintList', JSON.stringify(sprintList));
+            localStorage.setItem('teamMembers', JSON.stringify(teamMembers));
+            localStorage.setItem('projects', JSON.stringify(projects));
+        }
+
+        function populateDropdowns() {
+            // Team members
+            ['teamMember', 'filterMember'].forEach(id => {
+                const select = document.getElementById(id);
+                const current = select.value;
+                select.innerHTML = id === 'filterMember' ? '<option value="">All Members</option>' : '<option value="">Select Member</option>';
+                teamMembers.forEach(m => select.innerHTML += `<option value="${m}">${m}</option>`);
+                select.value = current;
+            });
+
+            // Projects
+            ['project', 'filterProject', 'buildProject', 'releaseProject'].forEach(id => {
+                const select = document.getElementById(id);
+                const current = select.value;
+                const isFilter = id.startsWith('filter');
+                select.innerHTML = isFilter ? '<option value="">All Projects</option>' : '<option value="">Select Project</option>';
+                projects.forEach(p => select.innerHTML += `<option value="${p}">${p}</option>`);
+                select.value = current;
+            });
+
+            updateBuildReleaseDropdowns();
+        }
+
+        function updateBuildReleaseDropdowns() {
+            const selectedProject = document.getElementById('project').value;
+            
+            // Update test build dropdown
+            const buildSelect = document.getElementById('testBuildSelect');
+            buildSelect.innerHTML = '<option value="">No Test Build</option>';
+            if (selectedProject) {
+                testBuilds
+                    .filter(b => b.project === selectedProject)
+                    .forEach(b => {
+                        buildSelect.innerHTML += `<option value="${b.id}">${b.version} (${new Date(b.date).toLocaleDateString()})</option>`;
+                    });
+            }
+
+            // Update release dropdown
+            const releaseSelect = document.getElementById('releaseSelect');
+            releaseSelect.innerHTML = '<option value="">No Release</option>';
+            if (selectedProject) {
+                releases
+                    .filter(r => r.project === selectedProject)
+                    .forEach(r => {
+                        releaseSelect.innerHTML += `<option value="${r.id}">${r.version} (${new Date(r.date).toLocaleDateString()})</option>`;
+                    });
+            }
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Test Build Management
+        document.getElementById('buildForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editBuildId').value;
+            const buildData = {
+                id: editId ? parseInt(editId) : Date.now(),
+                project: document.getElementById('buildProject').value,
+                date: document.getElementById('buildDate').value,
+                version: document.getElementById('buildVersion').value,
+                testingStatus: document.getElementById('testingStatus').value
+            };
+
+            if (editId) {
+                const idx = testBuilds.findIndex(b => b.id === parseInt(editId));
+                if (idx !== -1) testBuilds[idx] = buildData;
+            } else {
+                testBuilds.push(buildData);
+            }
+
+            saveData();
+            renderBuilds(); // This now also calls updateStats
+            updateBuildReleaseDropdowns();
+            this.reset();
+            document.getElementById('editBuildId').value = '';
+            document.getElementById('cancelBuildBtn').style.display = 'none';
+        });
+
+        // Release Management
+        document.getElementById('releaseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editReleaseId').value;
+            const releaseData = {
+                id: editId ? parseInt(editId) : Date.now(),
+                project: document.getElementById('releaseProject').value,
+                date: document.getElementById('releaseDate').value,
+                version: document.getElementById('releaseVersion').value
+            };
+
+            if (editId) {
+                const idx = releases.findIndex(r => r.id === parseInt(editId));
+                if (idx !== -1) releases[idx] = releaseData;
+            } else {
+                releases.push(releaseData);
+            }
+
+            saveData();
+            renderReleases();
+            updateBuildReleaseDropdowns();
+            this.reset();
+            document.getElementById('editReleaseId').value = '';
+            document.getElementById('cancelReleaseBtn').style.display = 'none';
+        });
+
+        function renderBuilds() {
+            const container = document.getElementById('buildsList');
+            if (testBuilds.length === 0) {
+                container.innerHTML = '<div class="empty-state">No test builds added yet</div>';
+                updateStats(); // Update dashboard when no builds
+                return;
+            }
+
+            // Sort by date (earliest first)
+            const sortedBuilds = [...testBuilds].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            container.innerHTML = sortedBuilds.map(build => {
+                const status = build.testingStatus || 'To be tested';
+                const statusClass = getStatusBadgeClass(status);
+                
+                return `
+                    <div class="build-item">
+                        <div>
+                            <strong>${build.project}</strong> - ${build.version}
+                            <br><small style="color: #64748b;">${new Date(build.date).toLocaleDateString()}</small>
+                            <br><span class="badge ${statusClass}" style="margin-top: 5px; display: inline-block;">${status}</span>
+                        </div>
+                        <div>
+                            <button class="action-btn btn-edit" onclick="editBuild(${build.id})">Edit</button>
+                            <button class="action-btn btn-delete" onclick="deleteBuild(${build.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateStats(); // Update dashboard after rendering builds
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'Completed': 
+                    return 'badge-success';
+                case 'In-progress': 
+                    return 'badge-warning';
+                case 'Defects reported': 
+                    return 'badge-danger';
+                default: 
+                    return 'badge-secondary';
+            }
+        }
+
+        function renderReleases() {
+            const container = document.getElementById('releasesList');
+            if (releases.length === 0) {
+                container.innerHTML = '<div class="empty-state">No releases added yet</div>';
+                return;
+            }
+
+            // Sort by date (earliest first)
+            const sortedReleases = [...releases].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            container.innerHTML = sortedReleases.map(release => `
+                <div class="build-item">
+                    <div>
+                        <strong>${release.project}</strong> - ${release.version}
+                        <br><small style="color: #64748b;">${new Date(release.date).toLocaleDateString()}</small>
+                    </div>
+                    <div>
+                        <button class="action-btn btn-edit" onclick="editRelease(${release.id})">Edit</button>
+                        <button class="action-btn btn-delete" onclick="deleteRelease(${release.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editBuild(id) {
+            const build = testBuilds.find(b => b.id === id);
+            if (!build) return;
+            
+            document.getElementById('editBuildId').value = id;
+            document.getElementById('buildProject').value = build.project;
+            document.getElementById('buildDate').value = build.date;
+            document.getElementById('buildVersion').value = build.version;
+            document.getElementById('testingStatus').value = build.testingStatus || 'To be tested';
+            document.getElementById('cancelBuildBtn').style.display = 'inline-block';
+        }
+
+        function deleteBuild(id) {
+            if (confirm('Delete this test build?')) {
+                testBuilds = testBuilds.filter(b => b.id !== id);
+                saveData();
+                renderBuilds();
+                updateBuildReleaseDropdowns();
+                updateStats();
+                updateChart();
+            }
+        }
+
+        function cancelBuildEdit() {
+            document.getElementById('buildForm').reset();
+            document.getElementById('editBuildId').value = '';
+            document.getElementById('cancelBuildBtn').style.display = 'none';
+        }
+
+        function editRelease(id) {
+            const release = releases.find(r => r.id === id);
+            if (!release) return;
+            
+            document.getElementById('editReleaseId').value = id;
+            document.getElementById('releaseProject').value = release.project;
+            document.getElementById('releaseDate').value = release.date;
+            document.getElementById('releaseVersion').value = release.version;
+            document.getElementById('cancelReleaseBtn').style.display = 'inline-block';
+        }
+
+        function deleteRelease(id) {
+            if (confirm('Delete this release?')) {
+                releases = releases.filter(r => r.id !== id);
+                saveData();
+                renderReleases();
+                updateBuildReleaseDropdowns();
+            }
+        }
+
+        function cancelReleaseEdit() {
+            document.getElementById('releaseForm').reset();
+            document.getElementById('editReleaseId').value = '';
+            document.getElementById('cancelReleaseBtn').style.display = 'none';
+        }
+
+        // Sprint Management
+        document.getElementById('sprintForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const sprintName = document.getElementById('currentSprint').value;
+            if (!sprintName) {
+                alert('Please select a sprint');
+                return;
+            }
+
+            const sprint = sprintList.find(s => s.name === sprintName);
+            if (!sprint) {
+                alert('Invalid sprint selected');
+                return;
+            }
+
+            const startDate = sprint.startDate;
+            const endDate = sprint.endDate;
+            const workingDays = sprint.length;
+            const storyPoints = calculateStoryPoints();
+            
+            const editId = document.getElementById('editSprintId').value;
+            
+            const testBuildId = document.getElementById('testBuildSelect').value;
+            const releaseId = document.getElementById('releaseSelect').value;
+            
+            const testBuild = testBuildId ? testBuilds.find(b => b.id === parseInt(testBuildId)) : null;
+            const release = releaseId ? releases.find(r => r.id === parseInt(releaseId)) : null;
+
+            const sprintData = {
+                id: editId ? parseInt(editId) : Date.now(),
+                currentSprint: sprintName,
+                teamMember: document.getElementById('teamMember').value,
+                project: document.getElementById('project').value,
+                sprintStartDate: startDate,
+                sprintEndDate: endDate,
+                sprintLength: workingDays,
+                leaveDays: parseFloat(document.getElementById('leaveDays').value) || 0,
+                trainingHours: parseFloat(document.getElementById('trainingHours').value) || 0,
+                meetingHours: parseFloat(document.getElementById('meetingHours').value) || 0,
+                supportHours: parseFloat(document.getElementById('supportHours').value) || 0,
+                storyPoints: storyPoints,
+                testBuild: testBuild,
+                release: release
+            };
+
+            if (editId) {
+                const idx = sprints.findIndex(s => s.id === parseInt(editId));
+                if (idx !== -1) sprints[idx] = sprintData;
+            } else {
+                sprints.push(sprintData);
+            }
+
+            saveData();
+            renderTable();
+            updateStats();
+            updateChart();
+            renderLists();
+            resetForm();
+            alert('Sprint saved successfully!');
+        });
+
+        function renderTable() {
+            const tbody = document.getElementById('sprintTableBody');
+            const filterMember = document.getElementById('filterMember').value;
+            const filterProject = document.getElementById('filterProject').value;
+
+            let filtered = sprints;
+            if (filterMember) filtered = filtered.filter(s => s.teamMember === filterMember);
+            if (filterProject) filtered = filtered.filter(s => s.project === filterProject);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No sprint activities found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((sprint, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${sprint.currentSprint}</strong></td>
+                    <td>${sprint.teamMember}</td>
+                    <td>${sprint.project}</td>
+                    <td>${new Date(sprint.sprintStartDate).toLocaleDateString()}</td>
+                    <td>${new Date(sprint.sprintEndDate).toLocaleDateString()}</td>
+                    <td><span class="badge badge-purple">${sprint.sprintLength} days</span></td>
+                    <td><span class="badge badge-warning">${(sprint.storyPoints || 0).toFixed(2)}</span></td>
+                    <td>${sprint.testBuild ? `<span class="badge badge-primary">${sprint.testBuild.version}</span>` : '-'}</td>
+                    <td>${sprint.release ? `<span class="badge badge-success">${sprint.release.version}</span>` : '-'}</td>
+                    <td>
+                        <button class="action-btn btn-edit" onclick="editSprint(${sprint.id})">Edit</button>
+                        <button class="action-btn btn-delete" onclick="deleteSprint(${sprint.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function editSprint(id) {
+            const sprint = sprints.find(s => s.id === id);
+            if (!sprint) return;
+
+            document.getElementById('sprintForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            document.getElementById('editSprintId').value = id;
+            document.getElementById('currentSprint').value = sprint.currentSprint || '';
+            
+            // Trigger sprint dates population
+            populateSprintDates();
+            
+            document.getElementById('teamMember').value = sprint.teamMember;
+            document.getElementById('project').value = sprint.project;
+            document.getElementById('leaveDays').value = sprint.leaveDays || 0;
+            document.getElementById('trainingHours').value = sprint.trainingHours || 0;
+            document.getElementById('meetingHours').value = sprint.meetingHours || 0;
+            document.getElementById('supportHours').value = sprint.supportHours || 0;
+
+            updateBuildReleaseDropdowns();
+            
+            if (sprint.testBuild) {
+                document.getElementById('testBuildSelect').value = sprint.testBuild.id;
+            }
+            if (sprint.release) {
+                document.getElementById('releaseSelect').value = sprint.release.id;
+            }
+
+            calculateStoryPoints();
+
+            document.getElementById('formTitle').textContent = 'Edit Sprint Activity';
+            document.getElementById('submitBtn').textContent = 'Save Changes';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+        }
+
+        function deleteSprint(id) {
+            if (confirm('Delete this sprint?')) {
+                sprints = sprints.filter(s => s.id !== id);
+                saveData();
+                renderTable();
+                updateStats();
+                updateChart();
+                renderLists();
+            }
+        }
+
+        function cancelEdit() {
+            resetForm();
+        }
+
+        function resetForm() {
+            document.getElementById('sprintForm').reset();
+            document.getElementById('editSprintId').value = '';
+            document.getElementById('formTitle').textContent = 'Add Sprint Activity';
+            document.getElementById('submitBtn').textContent = 'Save';
+            document.getElementById('cancelBtn').style.display = 'none';
+            document.getElementById('storyPointsDisplay').style.display = 'none';
+            document.getElementById('sprintLengthDisplay').value = '';
+        }
+
+        function filterSprints() {
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('filterMember').value = '';
+            document.getElementById('filterProject').value = '';
+            renderTable();
+        }
+
+        function updateStats() {
+            // Calculate active projects based on projects that have test builds
+            const projectsWithBuilds = [...new Set(testBuilds.map(b => b.project))];
+            document.getElementById('totalProjects').textContent = projectsWithBuilds.length;
+            document.getElementById('totalTestBuilds').textContent = testBuilds.length;
+
+            // Find ACTIVE sprint (not based on date, but on isActive flag)
+            const currentSprint = sprintList.find(s => s.isActive === true);
+
+            if (currentSprint) {
+                // Update dashboard card with sprint NAME
+                const sprintNameEl = document.getElementById('currentSprintName');
+                sprintNameEl.textContent = currentSprint.name;
+                if (currentSprint.name.length > 12) {
+                    sprintNameEl.classList.add('small-text');
+                } else {
+                    sprintNameEl.classList.remove('small-text');
+                }
+
+                // Get all sprint activities for this current sprint
+                const currentSprintActivities = sprints.filter(s => s.currentSprint === currentSprint.name);
+
+                // Get releases that are linked to sprint activities in the current sprint
+                // Check for release object and make sure it's valid
+                const releasesInSprint = currentSprintActivities
+                    .filter(activity => {
+                        // Check if activity has a release and it's a valid object with an id
+                        return activity.release && 
+                               typeof activity.release === 'object' && 
+                               activity.release.id;
+                    })
+                    .map(activity => activity.release);
+                
+                // Remove duplicates by release ID
+                const uniqueReleases = releasesInSprint.length > 0 
+                    ? [...new Map(releasesInSprint.map(r => [r.id, r])).values()]
+                    : [];
+                
+                // Update dashboard count
+                document.getElementById('releasesInSprint').textContent = uniqueReleases.length;
+
+                // Console log for debugging (can be removed later)
+                console.log('Active Sprint:', currentSprint.name);
+                console.log('Sprint Activities:', currentSprintActivities.length);
+                console.log('Activities with releases:', currentSprintActivities.filter(a => a.release).length);
+                console.log('Unique Releases:', uniqueReleases.length);
+                console.log('Releases:', uniqueReleases);
+
+                // Show sprint info panel
+                document.getElementById('sprintInfoPanel').style.display = 'block';
+                document.getElementById('sprintInfoName').textContent = currentSprint.name;
+                document.getElementById('sprintInfoDuration').textContent = 
+                    `${new Date(currentSprint.startDate).toLocaleDateString()} - ${new Date(currentSprint.endDate).toLocaleDateString()}`;
+                document.getElementById('sprintInfoDays').textContent = currentSprint.length + ' days';
+                
+                // Unique team members
+                const uniqueMembers = [...new Set(currentSprintActivities.map(s => s.teamMember))];
+                document.getElementById('sprintInfoMembers').textContent = uniqueMembers.length || 0;
+
+                // Total story points
+                const totalSP = currentSprintActivities.reduce((sum, s) => sum + (s.storyPoints || 0), 0);
+                document.getElementById('sprintInfoSP').textContent = totalSP.toFixed(2);
+
+                // Releases info
+                document.getElementById('sprintInfoReleases').textContent = uniqueReleases.length;
+
+                // List releases
+                if (uniqueReleases.length > 0) {
+                    document.getElementById('sprintReleasesList').innerHTML = `
+                        <div style="margin-top: 10px; padding-top: 10px; border-top: 2px dashed rgba(6, 182, 212, 0.3);">
+                            <div style="font-size: 0.9em; font-weight: 600; color: #64748b; margin-bottom: 8px;">🚀 Planned Releases:</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                ${uniqueReleases.map(r => 
+                                    `<span style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600;">
+                                        ${r.project} ${r.version} (${new Date(r.date).toLocaleDateString()})
+                                    </span>`
+                                ).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('sprintReleasesList').innerHTML = '';
+                }
+
+            } else {
+                // No active sprint
+                document.getElementById('currentSprintName').textContent = '-';
+                document.getElementById('currentSprintName').classList.remove('small-text');
+                document.getElementById('releasesInSprint').textContent = '0';
+                document.getElementById('sprintInfoPanel').style.display = 'none';
+            }
+        }
+
+        // Scroll to current sprint section
+        function scrollToCurrentSprint() {
+            const sprintInfoPanel = document.getElementById('sprintInfoPanel');
+            if (sprintInfoPanel && sprintInfoPanel.style.display !== 'none') {
+                sprintInfoPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                // If no current sprint, scroll to sprint list to create one
+                const sprintListSection = document.getElementById('sprintListSection');
+                if (sprintListSection) {
+                    sprintListSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    alert('No active sprint found. Please create a sprint that includes today\'s date.');
+                }
+            }
+        }
+
+        function updateChart() {
+            const projectPoints = {};
+            sprints.forEach(sprint => {
+                const sp = sprint.storyPoints || 0;
+                projectPoints[sprint.project] = (projectPoints[sprint.project] || 0) + sp;
+            });
+
+            const ctx = document.getElementById('sprintChart').getContext('2d');
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(projectPoints),
+                    datasets: [{
+                        label: 'Total Story Points',
+                        data: Object.values(projectPoints),
+                        backgroundColor: 'rgba(6, 182, 212, 0.8)',
+                        borderColor: 'rgba(6, 182, 212, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const project = Object.keys(projectPoints)[idx];
+                            const sp = projectPoints[project];
+                            const projectSprints = sprints.filter(s => s.project === project);
+                            alert(`Project: ${project}\nTotal SP: ${sp.toFixed(2)}\nSprints: ${projectSprints.length}`);
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Story Points' }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Story Points by Project (Click for details)',
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Team & Project Management
+        function addTeamMember() {
+            const name = document.getElementById('newMember').value.trim();
+            if (!name) return alert('Enter a name');
+            if (teamMembers.includes(name)) return alert('Already exists');
+            teamMembers.push(name);
+            document.getElementById('newMember').value = '';
+            populateDropdowns();
+            saveData();
+            renderLists();
+        }
+
+        function addProject() {
+            const name = document.getElementById('newProject').value.trim();
+            if (!name) return alert('Enter a name');
+            if (projects.includes(name)) return alert('Already exists');
+            projects.push(name);
+            document.getElementById('newProject').value = '';
+            populateDropdowns();
+            saveData();
+            updateStats();
+            renderLists();
+        }
+
+        function renderLists() {
+            // Team members
+            const memberList = document.getElementById('memberListDisplay');
+            document.getElementById('memberCount').textContent = teamMembers.length;
+            
+            if (teamMembers.length === 0) {
+                memberList.innerHTML = '<div class="empty-state">No members</div>';
+            } else {
+                const sortedMembers = [...teamMembers].sort();
+                memberList.innerHTML = sortedMembers.map((m, index) => {
+                    const count = sprints.filter(s => s.teamMember === m).length;
+                    return `
+                        <div class="list-item">
+                            <div style="display: flex; align-items: center; gap: 15px; flex: 1;">
+                                <span style="background: #e2e8f0; color: #475569; padding: 8px 12px; border-radius: 8px; font-weight: 700; min-width: 40px; text-align: center;">
+                                    ${index + 1}
+                                </span>
+                                <div style="flex: 1;">
+                                    <span class="item-name">👤 ${m}</span>
+                                    ${count > 0 ? `<span class="item-badge">${count} sprint${count > 1 ? 's' : ''}</span>` : ''}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="action-btn btn-edit" onclick="editMember('${m.replace(/'/g, "\\'")}')">Edit</button>
+                                <button class="action-btn btn-delete" onclick="deleteMember('${m.replace(/'/g, "\\'")}')">Delete</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Projects
+            const projectList = document.getElementById('projectListDisplay');
+            document.getElementById('projectCount').textContent = projects.length;
+            
+            if (projects.length === 0) {
+                projectList.innerHTML = '<div class="empty-state">No projects</div>';
+            } else {
+                const sortedProjects = [...projects].sort();
+                projectList.innerHTML = sortedProjects.map((p, index) => {
+                    const sprintCount = sprints.filter(s => s.project === p).length;
+                    const buildCount = testBuilds.filter(b => b.project === p).length;
+                    return `
+                        <div class="list-item">
+                            <div style="display: flex; align-items: center; gap: 15px; flex: 1;">
+                                <span style="background: #e2e8f0; color: #475569; padding: 8px 12px; border-radius: 8px; font-weight: 700; min-width: 40px; text-align: center;">
+                                    ${index + 1}
+                                </span>
+                                <div style="flex: 1;">
+                                    <span class="item-name">📁 ${p}</span>
+                                    ${sprintCount > 0 ? `<span class="item-badge">${sprintCount} sprint${sprintCount > 1 ? 's' : ''}</span>` : ''}
+                                    ${buildCount > 0 ? `<span class="item-badge" style="background: linear-gradient(135deg, #10b981, #059669);">${buildCount} build${buildCount > 1 ? 's' : ''}</span>` : ''}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="action-btn btn-edit" onclick="editProject('${p.replace(/'/g, "\\'")}')">Edit</button>
+                                <button class="action-btn btn-delete" onclick="deleteProject('${p.replace(/'/g, "\\'")}')">Delete</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function deleteMember(name) {
+            if (!confirm(`Delete ${name}?`)) return;
+            teamMembers = teamMembers.filter(m => m !== name);
+            populateDropdowns();
+            saveData();
+            renderLists();
+        }
+
+        function editMember(oldName) {
+            const newName = prompt('Edit team member name:', oldName);
+            
+            if (!newName || newName.trim() === '') {
+                return;
+            }
+
+            const trimmedName = newName.trim();
+
+            if (trimmedName === oldName) {
+                return; // No change
+            }
+
+            if (teamMembers.includes(trimmedName)) {
+                alert('A team member with this name already exists');
+                return;
+            }
+
+            // Update in team members array
+            const index = teamMembers.indexOf(oldName);
+            if (index !== -1) {
+                teamMembers[index] = trimmedName;
+            }
+
+            // Update all sprints with this team member
+            sprints.forEach(sprint => {
+                if (sprint.teamMember === oldName) {
+                    sprint.teamMember = trimmedName;
+                }
+            });
+
+            populateDropdowns();
+            saveData();
+            renderLists();
+            renderTable();
+            updateChart();
+            alert('Team member updated successfully!');
+        }
+
+        function deleteProject(name) {
+            const hasAssignments = sprints.some(s => s.project === name);
+            const hasBuilds = testBuilds.some(b => b.project === name);
+            const hasReleases = releases.some(r => r.project === name);
+            
+            if (hasAssignments || hasBuilds || hasReleases) {
+                let message = `${name} has:\n`;
+                if (hasAssignments) message += `- ${sprints.filter(s => s.project === name).length} sprint(s)\n`;
+                if (hasBuilds) message += `- ${testBuilds.filter(b => b.project === name).length} test build(s)\n`;
+                if (hasReleases) message += `- ${releases.filter(r => r.project === name).length} release(s)\n`;
+                message += '\nDeleting this project will remove all associated data. Continue?';
+                
+                if (!confirm(message)) return;
+                
+                // Remove all associated data
+                sprints = sprints.filter(s => s.project !== name);
+                testBuilds = testBuilds.filter(b => b.project !== name);
+                releases = releases.filter(r => r.project !== name);
+            } else {
+                if (!confirm(`Delete ${name}?`)) return;
+            }
+            
+            projects = projects.filter(p => p !== name);
+            populateDropdowns();
+            saveData();
+            updateStats();
+            renderLists();
+            renderTable();
+            renderBuilds();
+            renderReleases();
+            updateChart();
+        }
+
+        function editProject(oldName) {
+            const newName = prompt('Edit project name:', oldName);
+            
+            if (!newName || newName.trim() === '') {
+                return;
+            }
+
+            const trimmedName = newName.trim();
+
+            if (trimmedName === oldName) {
+                return; // No change
+            }
+
+            if (projects.includes(trimmedName)) {
+                alert('A project with this name already exists');
+                return;
+            }
+
+            // Update in projects array
+            const index = projects.indexOf(oldName);
+            if (index !== -1) {
+                projects[index] = trimmedName;
+            }
+
+            // Update all references to this project
+            sprints.forEach(sprint => {
+                if (sprint.project === oldName) {
+                    sprint.project = trimmedName;
+                }
+            });
+
+            testBuilds.forEach(build => {
+                if (build.project === oldName) {
+                    build.project = trimmedName;
+                }
+            });
+
+            releases.forEach(release => {
+                if (release.project === oldName) {
+                    release.project = trimmedName;
+                }
+            });
+
+            populateDropdowns();
+            saveData();
+            updateStats();
+            renderLists();
+            renderTable();
+            renderBuilds();
+            renderReleases();
+            updateChart();
+            alert('Project updated successfully!');
+        }
+
+        // Excel Export
+        function exportToExcel() {
+            if (sprints.length === 0) return alert('No data to export');
+
+            const wb = XLSX.utils.book_new();
+
+            // Sprint Activities
+            const sprintData = sprints.map((s, i) => ({
+                'S.No': i + 1,
+                'Sprint': s.currentSprint,
+                'Member': s.teamMember,
+                'Project': s.project,
+                'Start': new Date(s.sprintStartDate).toLocaleDateString(),
+                'End': new Date(s.sprintEndDate).toLocaleDateString(),
+                'Working Days': s.sprintLength,
+                'Story Points': (s.storyPoints || 0).toFixed(2),
+                'Leave': s.leaveDays || 0,
+                'Training Hours': s.trainingHours || 0,
+                'Meeting Hours': s.meetingHours || 0,
+                'Support Hours': s.supportHours || 0,
+                'Test Build': s.testBuild ? s.testBuild.version : '',
+                'Release': s.release ? s.release.version : ''
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sprintData), 'Sprints');
+
+            // Test Builds
+            const buildData = testBuilds.map((b, i) => ({
+                'S.No': i + 1,
+                'Project': b.project,
+                'Version': b.version,
+                'Date': new Date(b.date).toLocaleDateString()
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buildData), 'Test Builds');
+
+            // Releases
+            const releaseData = releases.map((r, i) => ({
+                'S.No': i + 1,
+                'Project': r.project,
+                'Version': r.version,
+                'Date': new Date(r.date).toLocaleDateString()
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(releaseData), 'Releases');
+
+            XLSX.writeFile(wb, `Sprint_Tracker_${new Date().toISOString().split('T')[0]}.xlsx`);
+            alert('Exported successfully!');
+        }
+
+        // Excel Import
+        function importFromExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    if (confirm('Import data? This will replace existing data.')) {
+                        // Import sprints
+                        if (workbook.SheetNames.includes('Sprints')) {
+                            const sheet = workbook.Sheets['Sprints'];
+                            const jsonData = XLSX.utils.sheet_to_json(sheet);
+                            
+                            sprints = jsonData.map(row => ({
+                                id: Date.now() + Math.random(),
+                                currentSprint: row['Sprint'],
+                                teamMember: row['Member'],
+                                project: row['Project'],
+                                sprintStartDate: parseDate(row['Start']),
+                                sprintEndDate: parseDate(row['End']),
+                                sprintLength: row['Working Days'],
+                                storyPoints: parseFloat(row['Story Points']),
+                                leaveDays: row['Leave'],
+                                trainingHours: row['Training Hours'],
+                                meetingHours: row['Meeting Hours'],
+                                supportHours: row['Support Hours'],
+                                testBuild: null,
+                                release: null
+                            }));
+                        }
+
+                        saveData();
+                        loadData();
+                        updateStats();
+                        updateChart();
+                        renderLists();
+                        alert('Imported successfully!');
+                    }
+                } catch (error) {
+                    alert('Import error: ' + error.message);
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Sprint List Length Calculation
+        function updateSprintListLength() {
+            const startDate = document.getElementById('slStartDate').value;
+            const endDate = document.getElementById('slEndDate').value;
+            
+            if (startDate && endDate) {
+                const workingDays = calculateWorkingDays(startDate, endDate);
+                document.getElementById('slLengthDisplay').value = workingDays + ' days';
+            } else {
+                document.getElementById('slLengthDisplay').value = '';
+            }
+        }
+
+        // Sprint List Form Submission
+        document.getElementById('sprintListForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const startDate = document.getElementById('slStartDate').value;
+            const endDate = document.getElementById('slEndDate').value;
+
+            if (new Date(startDate) > new Date(endDate)) {
+                alert('End date must be after start date');
+                return;
+            }
+
+            const workingDays = calculateWorkingDays(startDate, endDate);
+            const editId = document.getElementById('editSprintListId').value;
+            const sprintName = document.getElementById('sprintName').value;
+            const isActive = document.getElementById('sprintIsActive').checked;
+
+            // Check for duplicate sprint names
+            const duplicate = sprintList.find(s => 
+                s.name.toLowerCase() === sprintName.toLowerCase() && 
+                s.id !== parseInt(editId || 0)
+            );
+            
+            if (duplicate) {
+                alert('A sprint with this name already exists!');
+                return;
+            }
+
+            // If setting this sprint as active, deactivate all others
+            if (isActive) {
+                sprintList.forEach(s => {
+                    if (s.id !== parseInt(editId || 0)) {
+                        s.isActive = false;
+                    }
+                });
+            }
+            
+            const sprintData = {
+                id: editId ? parseInt(editId) : Date.now(),
+                name: sprintName,
+                startDate: startDate,
+                endDate: endDate,
+                length: workingDays,
+                isActive: isActive
+            };
+
+            if (editId) {
+                const idx = sprintList.findIndex(s => s.id === parseInt(editId));
+                if (idx !== -1) {
+                    const oldName = sprintList[idx].name;
+                    sprintList[idx] = sprintData;
+                    
+                    // Update all sprint activities that reference this sprint
+                    sprints.forEach(sprint => {
+                        if (sprint.currentSprint === oldName) {
+                            sprint.currentSprint = sprintData.name;
+                            sprint.sprintStartDate = sprintData.startDate;
+                            sprint.sprintEndDate = sprintData.endDate;
+                            sprint.sprintLength = sprintData.length;
+                        }
+                    });
+                }
+            } else {
+                sprintList.push(sprintData);
+            }
+
+            saveData();
+            renderSprintList();
+            populateSprintDropdown();
+            renderTable();
+            updateStats();
+            this.reset();
+            document.getElementById('editSprintListId').value = '';
+            document.getElementById('slLengthDisplay').value = '';
+            document.getElementById('cancelSprintListBtn').style.display = 'none';
+            alert('Sprint saved successfully!');
+        });
+
+        // Render Sprint List
+        function renderSprintList() {
+            const container = document.getElementById('sprintListDisplay');
+            document.getElementById('sprintListCount').textContent = sprintList.length;
+            
+            if (sprintList.length === 0) {
+                container.innerHTML = '<div class="empty-state">No sprints created yet</div>';
+                updateStats(); // Update dashboard when no sprints
+                return;
+            }
+
+            // Sort by start date (most recent first)
+            const sortedSprints = [...sprintList].sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
+
+            container.innerHTML = sortedSprints.map((sprint, index) => {
+                const usageCount = sprints.filter(s => s.currentSprint === sprint.name).length;
+                const isActive = sprint.isActive || false;
+                
+                return `
+                    <div class="list-item" style="${isActive ? 'border-left-color: #10b981; background: linear-gradient(90deg, rgba(16, 185, 129, 0.05) 0%, rgba(255, 255, 255, 0.9) 100%);' : ''}">
+                        <div style="display: flex; align-items: center; gap: 15px; flex: 1;">
+                            <span style="background: #e2e8f0; color: #475569; padding: 8px 12px; border-radius: 8px; font-weight: 700; min-width: 40px; text-align: center;">
+                                ${sortedSprints.length - index}
+                            </span>
+                            <div style="flex: 1;">
+                                <div>
+                                    <span class="item-name">🏃 ${sprint.name}</span>
+                                    ${isActive ? '<span class="item-badge" style="background: linear-gradient(135deg, #10b981, #059669);">ACTIVE</span>' : '<span class="item-badge" style="background: linear-gradient(135deg, #64748b, #475569);">INACTIVE</span>'}
+                                    ${usageCount > 0 ? `<span class="item-badge">${usageCount} assignment${usageCount > 1 ? 's' : ''}</span>` : ''}
+                                </div>
+                                <div style="margin-top: 5px; font-size: 0.85em; color: #64748b;">
+                                    ${new Date(sprint.startDate).toLocaleDateString()} - ${new Date(sprint.endDate).toLocaleDateString()} 
+                                    • ${sprint.length} working days
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 6px; align-items: center;">
+                            <button class="action-btn btn-${isActive ? 'delete' : 'success'}" onclick="toggleSprintActive(${sprint.id})" style="min-width: 85px;">
+                                ${isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button class="action-btn btn-edit" onclick="editSprintList(${sprint.id})">Edit</button>
+                            <button class="action-btn btn-delete" onclick="deleteSprintList(${sprint.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateStats(); // Update dashboard after rendering sprint list
+        }
+
+        // Toggle sprint active status
+        function toggleSprintActive(id) {
+            const sprint = sprintList.find(s => s.id === id);
+            if (!sprint) return;
+
+            if (!sprint.isActive) {
+                // Activating - deactivate all others first
+                sprintList.forEach(s => s.isActive = false);
+                sprint.isActive = true;
+                alert(`"${sprint.name}" is now the active sprint.`);
+            } else {
+                // Deactivating
+                sprint.isActive = false;
+                alert(`"${sprint.name}" has been deactivated.`);
+            }
+
+            saveData();
+            renderSprintList();
+            populateSprintDropdown();
+            updateStats();
+        }
+
+        // Populate Sprint Dropdown
+        function populateSprintDropdown() {
+            const select = document.getElementById('currentSprint');
+            const currentValue = select.value;
+            
+            select.innerHTML = '<option value="">Select Sprint</option>';
+            
+            // Sort by start date (most recent first)
+            const sortedSprints = [...sprintList].sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
+            
+            sortedSprints.forEach(sprint => {
+                const isActive = sprint.isActive || false;
+                select.innerHTML += `<option value="${sprint.name}" data-id="${sprint.id}">${sprint.name}${isActive ? ' ⭐ ACTIVE' : ''}</option>`;
+            });
+            
+            select.value = currentValue;
+        }
+
+        // Populate sprint dates when sprint is selected
+        function populateSprintDates() {
+            const select = document.getElementById('currentSprint');
+            const selectedName = select.value;
+            
+            if (!selectedName) {
+                document.getElementById('sprintStartDate').value = '';
+                document.getElementById('sprintEndDate').value = '';
+                document.getElementById('sprintLengthDisplay').value = '';
+                document.getElementById('storyPointsDisplay').style.display = 'none';
+                return;
+            }
+            
+            const sprint = sprintList.find(s => s.name === selectedName);
+            if (sprint) {
+                document.getElementById('sprintStartDate').value = sprint.startDate;
+                document.getElementById('sprintEndDate').value = sprint.endDate;
+                document.getElementById('sprintLengthDisplay').value = sprint.length + ' days';
+                calculateStoryPoints();
+            }
+        }
+
+        // Edit Sprint List
+        function editSprintList(id) {
+            const sprint = sprintList.find(s => s.id === id);
+            if (!sprint) return;
+            
+            document.getElementById('sprintListForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            document.getElementById('editSprintListId').value = id;
+            document.getElementById('sprintName').value = sprint.name;
+            document.getElementById('slStartDate').value = sprint.startDate;
+            document.getElementById('slEndDate').value = sprint.endDate;
+            document.getElementById('slLengthDisplay').value = sprint.length + ' days';
+            document.getElementById('sprintIsActive').checked = sprint.isActive || false;
+            document.getElementById('cancelSprintListBtn').style.display = 'inline-block';
+        }
+
+        // Delete Sprint List
+        function deleteSprintList(id) {
+            const sprint = sprintList.find(s => s.id === id);
+            if (!sprint) return;
+            
+            const usageCount = sprints.filter(s => s.currentSprint === sprint.name).length;
+            
+            if (usageCount > 0) {
+                if (!confirm(`"${sprint.name}" is used in ${usageCount} sprint assignment(s). Deleting this will NOT remove the assignments but they will become orphaned. Continue?`)) {
+                    return;
+                }
+            } else {
+                if (!confirm(`Delete sprint "${sprint.name}"?`)) return;
+            }
+            
+            sprintList = sprintList.filter(s => s.id !== id);
+            saveData();
+            renderSprintList();
+            populateSprintDropdown();
+        }
+
+        // Cancel Sprint List Edit
+        function cancelSprintListEdit() {
+            document.getElementById('sprintListForm').reset();
+            document.getElementById('editSprintListId').value = '';
+            document.getElementById('slLengthDisplay').value = '';
+            document.getElementById('cancelSprintListBtn').style.display = 'none';
+        }
+
+        function parseDate(dateStr) {
+            const parts = dateStr.split('/');
+            return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
