@@ -11,37 +11,6 @@ This package contains everything you need to host the Sprint Activity Tracker:
 3. **DEPLOYMENT_GUIDE.md** - Complete hosting instructions
 4. **README.md** - This file
 
-## 🚀 Quick Start (3 Steps)
-
-### Step 1: Choose Hosting
-Pick any web server that can serve HTML files:
-- Apache, Nginx, IIS
-- GitHub Pages (free)
-- Netlify (free)
-- Vercel (free)
-- Firebase (free tier)
-- Your own server
-
-### Step 2: Upload Files
-
-**Option A: Simple Setup (Main app only)**
-```
-Upload: sprint-tracker.html
-Access: https://yourdomain.com/sprint-tracker.html
-```
-
-**Option B: With Landing Page**
-```
-Upload: index.html + sprint-tracker.html
-Access: https://yourdomain.com/ (landing page)
-        https://yourdomain.com/sprint-tracker.html (app)
-```
-
-### Step 3: Open in Browser
-Navigate to your URL and start using!
-
-## ✅ That's It!
-
 No installation, no build process, no dependencies to install.
 
 ## 📚 Features
@@ -93,39 +62,12 @@ php -S localhost:8000
 
 Then open: http://localhost:8000/sprint-tracker.html
 
-## 🌐 Example Deployment URLs
-
-After deployment, your app will be accessible at URLs like:
-
-- `https://yourdomain.com/sprint-tracker.html`
-- `https://yourname.github.io/sprint-tracker.html`
-- `https://your-project.netlify.app`
-- `https://your-project.vercel.app`
-
 ## 📝 Version
 
 Current Version: v1.0.0
 Last Updated: February 14, 2026
 
 ## 🎯 Quick Deployment Examples
-
-### GitHub Pages:
-```bash
-git init
-git add .
-git commit -m "Deploy Sprint Tracker"
-git push origin main
-# Enable Pages in GitHub settings
-```
-
-### Netlify:
-1. Drag and drop files to netlify.com
-2. Get instant URL
-
-### Your Server:
-```bash
-scp sprint-tracker.html user@server:/var/www/html/
-```
 
 ## ⚠️ Important Notes
 
